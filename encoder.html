@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#0f172a" />
+<link rel="manifest" href="./manifest.json" />
+<title>Offline QR Text Encoder</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --panel-2: #273449;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-2: #22c55e;
+    --border: #334155;
+    --danger: #f87171;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  header {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+  }
+  header h1 { margin: 0 0 4px; font-size: 20px; }
+  header p { margin: 0; color: var(--muted); font-size: 13px; }
+  main {
+    padding: 24px;
+    max-width: 640px;
+    margin: 0 auto;
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+  }
+  .panel h2 { margin: 0 0 14px; font-size: 16px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  textarea {
+    width: 100%;
+    min-height: 180px;
+    resize: vertical;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 10px 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 13px;
+  }
+  .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 12px 0; }
+  select, button { font-size: 13px; }
+  select {
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+  }
+  button {
+    background: var(--accent);
+    color: #082f49;
+    border: none;
+    border-radius: 8px;
+    padding: 9px 16px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button.secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .seg-btn { background: var(--panel-2); color: var(--text); border: none; border-radius: 0; padding: 8px 14px; font-weight: 600; font-size: 13px; cursor: pointer; }
+  .seg-btn + .seg-btn { border-left: 1px solid var(--border); }
+  .seg-btn.active { background: var(--accent); color: #082f49; }
+  .meta { font-size: 12px; color: var(--muted); }
+  .qrs { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 14px; }
+  .qr-card {
+    background: #fff;
+    border-radius: 10px;
+    padding: 10px;
+    text-align: center;
+  }
+  .qr-card canvas { display: block; image-rendering: pixelated; }
+  .qr-card .cap { color: #0f172a; font-size: 12px; font-weight: 600; margin-top: 6px; }
+  .status { margin-top: 12px; font-size: 13px; }
+  .status.ok { color: var(--accent-2); }
+  .status.err { color: var(--danger); }
+  .status.info { color: var(--muted); }
+  details.help { margin-top: 18px; border-top: 1px solid var(--border); padding-top: 12px; }
+  details.help summary { cursor: pointer; color: var(--accent); font-size: 13px; font-weight: 600; }
+  details.help ul { margin: 10px 0 0; padding-left: 18px; color: var(--muted); font-size: 12.5px; }
+  details.help li { margin-bottom: 7px; }
+  details.help b { color: var(--text); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Offline QR Text Encoder</h1>
+  <p>Fully offline &middot; no server &middot; no internet. Compresses any text and encodes it into QR code(s).</p>
+</header>
+
+<main>
+  <section class="panel">
+    <h2>Encode &rarr; QR</h2>
+
+    <div class="row" style="margin-top:0">
+      <fieldset style="border:none; margin:0; padding:0; min-width:0">
+        <legend style="font-size:13px; color:var(--muted); padding:0; margin-bottom:6px">Source</legend>
+        <div class="seg" id="srcSeg">
+          <button type="button" class="seg-btn active" data-src="text">Single text</button>
+          <button type="button" class="seg-btn" data-src="files">Multiple files</button>
+        </div>
+      </fieldset>
+    </div>
+
+    <div id="textGroup">
+      <label for="input">Text to encode (any plain text, e.g. a list of links)</label>
+      <textarea id="input" placeholder="Paste your text here..."></textarea>
+    </div>
+
+    <div id="fileGroup" style="display:none">
+      <label for="fileInput">Files to encode (any type &mdash; bundled into one compressed archive)</label>
+      <input id="fileInput" type="file" multiple />
+      <div id="fileList" class="meta" style="margin-top:8px"></div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label for="mode" style="margin:0">Mode</label>
+        <select id="mode">
+          <option value="plain" selected>Plain text (any scanner)</option>
+          <option value="compressed">Compressed (custom decoder)</option>
+        </select>
+      </div>
+      <div>
+        <label for="ecc" style="margin:0">Error correction</label>
+        <select id="ecc">
+          <option value="L">L (~7%)</option>
+          <option value="M" selected>M (~15%)</option>
+          <option value="Q">Q (~25%)</option>
+          <option value="H">H (~30%)</option>
+        </select>
+      </div>
+      <div>
+        <label for="chunk" style="margin:0">Bytes / QR</label>
+        <select id="chunk">
+          <option value="600">600</option>
+          <option value="800">800</option>
+          <option value="1000" selected>1000</option>
+          <option value="1200">1200</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row">
+      <button id="genBtn">Generate QR</button>
+      <button id="dlBtn" class="secondary" disabled>Download PNG(s)</button>
+      <span id="encMeta" class="meta"></span>
+    </div>
+
+    <div id="encStatus" class="status"></div>
+
+    <div id="qrNav" class="row" style="display:none; justify-content:center;">
+      <button id="prevBtn" class="secondary">&larr; Prev</button>
+      <span id="qrCounter" class="meta"></span>
+      <button id="nextBtn" class="secondary">Next &rarr;</button>
+      <button id="autoBtn" class="secondary">Auto-play</button>
+    </div>
+    <div id="qrs" class="qrs" style="justify-content:center;"></div>
+
+    <details class="help">
+      <summary>What do these options mean?</summary>
+      <ul>        <li><b>Source</b> &mdash; <b>Single text</b> encodes whatever you type/paste. <b>Multiple files</b>
+          lets you pick one or more files of any type; each file is <b>compressed independently</b> and
+          split across QR codes, so any single file can be recovered on its own. Only this project's
+          decoder can rebuild them, and it recreates each file with its original name and type.</li>        <li><b>Mode</b> — <b>Plain text (any scanner)</b>: the QR holds your text as-is, so any
+          phone camera or QR app reads it directly. If the text needs more than one QR it is
+          split into numbered parts that this project's decoder reassembles in order.
+          <b>Compressed (custom decoder)</b>: the text
+          is gzip-compressed to fit into far fewer QR codes, but only a matching decoder
+          (not a normal phone scanner) can read it back.</li>
+        <li><b>Error correction</b> — how much of a damaged, dirty, or partly covered code can
+          still be read: <b>L</b> ~7%, <b>M</b> ~15%, <b>Q</b> ~25%, <b>H</b> ~30%. Higher is more
+          robust but makes the code slightly denser. Use <b>M</b> for screens, <b>Q/H</b> for print.</li>
+        <li><b>Bytes / QR</b> — the most data packed into each QR before it splits into another one.
+          Lower = more codes but smaller and easier to scan; higher = fewer but denser codes.</li>
+        <li><b>Generate QR</b> — builds the QR code(s) from your text.</li>
+        <li><b>Download PNG(s)</b> — saves each generated code as a PNG image file.</li>
+        <li><b>Prev / Next / Auto-play</b> — when there is more than one QR, they show one at a
+          time; step through manually or let Auto-play cycle them.</li>
+        <li>The small line next to the buttons reports the sizes and how many QR codes were produced.</li>
+      </ul>
+    </details>
+  </section>
+</main>
+
+<!-- Vendored libraries (local, offline) -->
+<script src="lib/pako.min.js"></script>
+<script src="lib/qrcode-generator.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  var PREFIX = "QRT1";       // compressed payload:  QRT1:<index>:<total>:<base64>
+  var PLAIN_PREFIX = "QRTP1"; // plain multi-part:    QRTP1:<index>:<total>:<text>
+  var FILE2_PREFIX = "QRTF2"; // per-file: QRTF2:<fileIdx>:<fileCount>:<chunkIdx>:<chunkTotal>:<metaB64>:<dataB64>
+
+  function bytesToBase64(bytes) {
+    var bin = "";
+    var chunk = 0x8000;
+    for (var i = 0; i < bytes.length; i += chunk) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(bin);
+  }
+  function setStatus(el, msg, kind) {
+    el.textContent = msg;
+    el.className = "status " + (kind || "info");
+  }
+
+  var input = document.getElementById("input");
+  var srcSeg = document.getElementById("srcSeg");
+  var fileInput = document.getElementById("fileInput");
+  var fileGroup = document.getElementById("fileGroup");
+  var textGroup = document.getElementById("textGroup");
+  var fileList = document.getElementById("fileList");
+  var modeSel = document.getElementById("mode");
+  var eccSel = document.getElementById("ecc");
+  var chunkSel = document.getElementById("chunk");
+  var genBtn = document.getElementById("genBtn");
+  var dlBtn = document.getElementById("dlBtn");
+  var qrsEl = document.getElementById("qrs");
+  var encMeta = document.getElementById("encMeta");
+  var encStatus = document.getElementById("encStatus");
+  var qrNav = document.getElementById("qrNav");
+  var prevBtn = document.getElementById("prevBtn");
+  var nextBtn = document.getElementById("nextBtn");
+  var autoBtn = document.getElementById("autoBtn");
+  var qrCounter = document.getElementById("qrCounter");
+  var lastCanvases = [];
+  var currentIdx = 0;
+  var autoTimer = null;
+
+  function renderQRCanvas(text, ecc) {
+    var qr = qrcode(0, ecc); // 0 = auto-select smallest version
+    qr.addData(text, "Byte");
+    qr.make();
+    var count = qr.getModuleCount();
+    var cell = 6, margin = 4;
+    var size = (count + margin * 2) * cell;
+    var canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    var ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, size, size);
+    ctx.fillStyle = "#000000";
+    for (var r = 0; r < count; r++) {
+      for (var c = 0; c < count; c++) {
+        if (qr.isDark(r, c)) {
+          ctx.fillRect((c + margin) * cell, (r + margin) * cell, cell, cell);
+        }
+      }
+    }
+    return canvas;
+  }
+
+  // Pack whole lines into chunks of at most maxBytes (UTF-8). Splits ONLY on line
+  // boundaries so no line (or multi-byte character) is ever cut mid-way. Throws if a
+  // single line is itself larger than maxBytes.
+  function splitPlain(text, maxBytes) {
+    var enc = new TextEncoder();
+    function len(s) { return enc.encode(s).length; }
+    var lines = text.split(/\r?\n/);
+    var chunks = [];
+    var cur = null; // null = nothing accumulated yet
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i];
+      if (len(line) > maxBytes) {
+        throw new Error("A single line is too large for " + maxBytes +
+          " bytes/QR. Increase \"Bytes / QR\" or use Compressed mode.");
+      }
+      var candidate = cur === null ? line : cur + "\n" + line;
+      if (len(candidate) <= maxBytes) {
+        cur = candidate;
+      } else {
+        chunks.push(cur);
+        cur = line;
+      }
+    }
+    chunks.push(cur === null ? "" : cur);
+    return chunks;
+  }
+
+  var selectedFiles = [];
+  var srcValue = "text";
+
+  function applySrcMode() {
+    var files = srcValue === "files";
+    fileGroup.style.display = files ? "block" : "none";
+    textGroup.style.display = files ? "none" : "block";
+    if (files) { modeSel.value = "compressed"; modeSel.disabled = true; }
+    else { modeSel.disabled = false; }
+  }
+
+  function setSrc(v) {
+    srcValue = v;
+    Array.prototype.forEach.call(srcSeg.querySelectorAll(".seg-btn"), function (b) {
+      b.classList.toggle("active", b.getAttribute("data-src") === v);
+    });
+    applySrcMode();
+  }
+
+  fileInput.addEventListener("change", function (e) {
+    selectedFiles = Array.prototype.slice.call(e.target.files);
+    if (selectedFiles.length) {
+      var names = selectedFiles.map(function (f) { return f.name; }).join(", ");
+      fileList.textContent = selectedFiles.length + " file(s): " + names;
+    } else {
+      fileList.textContent = "";
+    }
+  });
+  srcSeg.addEventListener("click", function (e) {
+    var btn = e.target.closest ? e.target.closest(".seg-btn") : null;
+    if (btn) setSrc(btn.getAttribute("data-src"));
+  });
+
+  // Bundle the chosen files into per-file QRTF2 chunks (each file gzipped independently
+  // so any single file can be recovered on its own).
+  function buildFilePayloads(maxBytes) {
+    if (!selectedFiles.length) {
+      return Promise.reject(new Error("Choose one or more files first."));
+    }
+    var fileCount = selectedFiles.length;
+    var payloads = [];
+    var rawTotal = 0, gzTotal = 0;
+    var chain = Promise.resolve();
+    selectedFiles.forEach(function (f, fileIdx) {
+      chain = chain.then(function () {
+        return f.arrayBuffer().then(function (buf) {
+          var bytes = new Uint8Array(buf);
+          var gz = pako.gzip(bytes);
+          var b64 = bytesToBase64(gz);
+          var chunkTotal = Math.ceil(b64.length / maxBytes) || 1;
+          var metaB64 = bytesToBase64(new TextEncoder().encode(
+            JSON.stringify({ n: f.name, t: f.type || "" })));
+          rawTotal += bytes.length; gzTotal += gz.length;
+          for (var c = 0; c < chunkTotal; c++) {
+            payloads.push(FILE2_PREFIX + ":" + fileIdx + ":" + fileCount + ":" + c + ":" +
+              chunkTotal + ":" + metaB64 + ":" + b64.slice(c * maxBytes, (c + 1) * maxBytes));
+          }
+        });
+      });
+    });
+    return chain.then(function () {
+      return { payloads: payloads, rawLen: rawTotal, gz: gzTotal, count: fileCount };
+    });
+  }
+
+  function renderPayloads(payloads, ecc) {
+    for (var j = 0; j < payloads.length; j++) {
+      lastCanvases.push(renderQRCanvas(payloads[j], ecc));
+    }
+    currentIdx = 0;
+    showCurrent();
+    qrNav.style.display = payloads.length > 1 ? "flex" : "none";
+    setStatus(encStatus, "Generated " + payloads.length + " QR code" +
+      (payloads.length > 1 ? "s" : "") + ".", "ok");
+    dlBtn.disabled = false;
+  }
+
+  function generate() {
+    qrsEl.innerHTML = "";
+    lastCanvases = [];
+    stopAuto();
+    qrNav.style.display = "none";
+    dlBtn.disabled = true;
+    var ecc = eccSel.value;
+    var maxBytes = parseInt(chunkSel.value, 10);
+
+    if (srcValue === "files") {
+      encMeta.textContent = "";
+      setStatus(encStatus, "Reading files\u2026", "info");
+      buildFilePayloads(maxBytes).then(function (res) {
+        var ratio = (res.gz / (res.rawLen || 1) * 100).toFixed(0);
+        encMeta.textContent = res.count + " file(s) \u00b7 " + res.rawLen + " B \u2192 " +
+          res.gz + " B gzip (" + ratio + "%) \u2192 " + res.payloads.length +
+          " QR \u00b7 needs this decoder";
+        renderPayloads(res.payloads, ecc);
+        if (res.payloads.length > 50) {
+          setStatus(encStatus, "Generated " + res.payloads.length + " QR codes \u2014 that's a lot " +
+            "to scan. Consider fewer/smaller files or a higher \"Bytes / QR\".", "info");
+        }
+      }).catch(function (e) {
+        setStatus(encStatus, "Encode failed: " + e.message, "err");
+        encMeta.textContent = "";
+      });
+      return;
+    }
+
+    var text = input.value;
+    if (!text) {
+      setStatus(encStatus, "Nothing to encode \u2014 enter some text first.", "err");
+      encMeta.textContent = "";
+      return;
+    }
+    var mode = modeSel.value;
+    var rawLen = new TextEncoder().encode(text).length;
+    try {
+      var payloads = [];
+      if (mode === "compressed") {
+        var gz = pako.gzip(text);                   // Uint8Array (gzip + CRC-32)
+        var b64 = bytesToBase64(gz);
+        var total = Math.ceil(b64.length / maxBytes) || 1;
+        for (var i = 0; i < total; i++) {
+          payloads.push(PREFIX + ":" + i + ":" + total + ":" + b64.slice(i * maxBytes, (i + 1) * maxBytes));
+        }
+        var ratio = (gz.length / (rawLen || 1) * 100).toFixed(0);
+        encMeta.textContent = rawLen + " B \u2192 " + gz.length + " B gzip (" + ratio +
+          "%) \u2192 " + payloads.length + " QR \u00b7 needs custom decoder";
+      } else {
+        var pieces = splitPlain(text, maxBytes);
+        if (pieces.length === 1) {
+          payloads = [pieces[0]];   // one QR, raw text -> any scanner reads it
+          encMeta.textContent = rawLen + " B \u2192 1 QR \u00b7 plain text, any scanner";
+        } else {
+          for (var pi = 0; pi < pieces.length; pi++) {
+            payloads.push(PLAIN_PREFIX + ":" + pi + ":" + pieces.length + ":" + pieces[pi]);
+          }
+          encMeta.textContent = rawLen + " B \u2192 " + pieces.length +
+            " QR \u00b7 plain multi-part (needs this decoder to reassemble)";
+        }
+      }
+      renderPayloads(payloads, ecc);
+    } catch (e) {
+      setStatus(encStatus, "Encode failed: " + e.message, "err");
+    }
+  }
+
+  function downloadPngs() {
+    lastCanvases.forEach(function (canvas, i) {
+      var a = document.createElement("a");
+      a.href = canvas.toDataURL("image/png");
+      a.download = "qr-" + (i + 1) + "-of-" + lastCanvases.length + ".png";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    });
+  }
+
+  genBtn.addEventListener("click", generate);
+  dlBtn.addEventListener("click", downloadPngs);
+
+  // ---- one-at-a-time viewer ----
+  function showCurrent() {
+    qrsEl.innerHTML = "";
+    if (!lastCanvases.length) return;
+    var card = document.createElement("div");
+    card.className = "qr-card";
+    card.appendChild(lastCanvases[currentIdx]);
+    var cap = document.createElement("div");
+    cap.className = "cap";
+    cap.textContent = (currentIdx + 1) + " / " + lastCanvases.length;
+    card.appendChild(cap);
+    qrsEl.appendChild(card);
+    qrCounter.textContent = (currentIdx + 1) + " / " + lastCanvases.length;
+    prevBtn.disabled = currentIdx === 0;
+    nextBtn.disabled = currentIdx === lastCanvases.length - 1;
+  }
+
+  function stopAuto() {
+    if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+    autoBtn.textContent = "Auto-play";
+  }
+
+  function toggleAuto() {
+    if (autoTimer) { stopAuto(); return; }
+    if (lastCanvases.length < 2) return;
+    autoBtn.textContent = "Stop";
+    autoTimer = setInterval(function () {
+      currentIdx = (currentIdx + 1) % lastCanvases.length;
+      showCurrent();
+    }, 1500);
+  }
+
+  prevBtn.addEventListener("click", function () {
+    stopAuto();
+    if (currentIdx > 0) { currentIdx--; showCurrent(); }
+  });
+  nextBtn.addEventListener("click", function () {
+    stopAuto();
+    if (currentIdx < lastCanvases.length - 1) { currentIdx++; showCurrent(); }
+  });
+  autoBtn.addEventListener("click", toggleAuto);
+})();
+</script>
+<script>
+  // Register the service worker (offline PWA). Only runs on HTTPS/localhost.
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("./sw.js").catch(function () {});
+    });
+  }
+</script>
+</body>
+</html>
