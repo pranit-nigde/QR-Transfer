@@ -1,0 +1,52 @@
+PRANIT NIGDE 
+pranitnigde@gmail.com | +91-7875878452 | github.com/pranitnigde | linkedin.com/pranitnigde
+Results-driven Full Stack Developer with over 4 years of experience specializing in the financial and insurance 
+domains. I am proficient in building scalable Spring Boot microservices, React.js frontends, and CI/CD 
+automation, with a track record of reducing API response times by 40% and improving financial data processing 
+efficiency by 30%. Skilled in mentoring juniors, leading feature teams, and collaborating with business
+stakeholders to deliver secure, scalable, and business-driven solutions. 
+Work Experience
+ Infosys Limited | Digital Specialist Engineer Aug’21 - Present
+● Architected and deployed microservices architecture for insurance and investment platforms, enabling 
+scalability and handling 200K+ daily transactions. 
+● Developed 20+ REST APIs using Spring Boot to integrate with vendors and client systems, cutting data 
+retrieval latency by 25%. 
+● Designed and optimized PostgreSQL/MySQL schemas to process large-scale financial data, reducing 
+report generation time from minutes to seconds. 
+● Built React.js modules with reusable components, improving user engagement by 15% and reducing bug 
+reports by 30%. 
+● Leveraged GitHub Copilot to increased unit test coverage from 60% → 95%, reducing production defects 
+by 45%. 
+● Automated CI/CD pipelines (Jenkins, GitLab), halving deployment time and enabling weekly stable 
+releases. 
+● Mentored 3 junior developers and collaborated with cross-functional teams to deliver client-ready solutions. 
+Skills
+ Languages: Java, JavaScript, Python 
+ Back-End: Spring Boot, Microservices, RESTful APIs, Node.js, Spring Security (OAuth2/JWT), Hibernate 
+ Front-End: React.js, Redux, HTML5, CSS3 
+ Cloud & DevOps: AWS (EC2, S3, RDS, Lambda), Docker, Kubernetes, Jenkins, Git, CI/CD 
+ Databases: PostgreSQL, MySQL, MongoDB 
+ Testing: JUnit, Mockito, Jest, Test-Driven Development (TDD) 
+ Other Expertise: Distributed Systems, Performance Tuning, Design Patterns, Code Reviews, AI-assisted 
+Development (GitHub Copilot) 
+ Methodologies: Agile, Scrum 
+Projects
+Insurance Quote Automation Platform 
+● Challenge: Legacy quoting systems were slow and unable to handle increasing customer traffic, leading to 
+long processing times and poor customer experience. 
+● Action: Built Spring Boot microservices and React UI and integrated Kafka for asynchronous 
+messaging. 
+● Result: Improved transaction reliability to 99% and reduced development time for new insurance modules 
+by 30% through reusable React components. 
+Investment Portfolio Processing System 
+● Challenge: Manual and monolithic systems struggled with large-scale portfolio data, causing delays in 
+regulatory reporting and frequent processing errors. 
+● Action: Developed optimized Spring Batch jobs, refactored the legacy monolithic Spring Boot
+application, and redesigned SQL schemas/queries. 
+● Result: Cut daily portfolio processing time by 40%, accelerated regulatory reporting by 50%, and achieved 
+99% successful automated deployments with GitLab CI/CD. 
+Education
+Sinhgad Institute of Technology 2017 - 2021
+● Bachelor in Computer Engineering | CGPA: 7.8 
+● Final Year Project – Blockchain-Enhanced Health Insurance Claim System
+● Active participant in hackathons, coding contests, and internal tech fests.
