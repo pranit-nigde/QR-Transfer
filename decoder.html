@@ -48,6 +48,16 @@
     font-size: 13px; white-space: pre-wrap; word-break: break-word; resize: vertical;
   }
   #video { width: 100%; border-radius: 8px; display: none; margin-top: 10px; background: #000; }
+  #filesBox { display: none; margin-top: 12px; }
+  .frow {
+    display: flex; gap: 10px; align-items: center; justify-content: space-between;
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 10px; margin-bottom: 8px; font-size: 13px;
+  }
+  .frow .fname { word-break: break-all; }
+  .frow.pending .fname { color: var(--muted); }
+  .frow.bad .fname { color: var(--danger); }
+  .frow button { padding: 7px 12px; font-size: 13px; flex-shrink: 0; }
   details.help { margin-top: 18px; border-top: 1px solid var(--border); padding-top: 12px; }
   details.help summary { cursor: pointer; color: var(--accent); font-size: 13px; font-weight: 600; }
   details.help ul { margin: 10px 0 0; padding-left: 18px; color: var(--muted); font-size: 12.5px; }
@@ -92,6 +102,12 @@
     <p class="lbl" style="margin-top:12px">Recovered text (editable)</p>
     <textarea id="output" class="out" spellcheck="false" aria-label="Recovered text"></textarea>
 
+    <div id="filesBox">
+      <p class="lbl">Recovered files (each file is available as soon as all of its codes are scanned)</p>
+      <div id="fileResults"></div>
+      <button id="saveAllBtn" class="secondary" disabled>Save all files</button>
+    </div>
+
     <p class="lbl" style="margin-top:12px">Save to file (choose folder on Chrome/Edge; downloads elsewhere)</p>
     <div class="row">
       <input id="fileName" type="text" value="decoded.txt" spellcheck="false"
@@ -105,7 +121,9 @@
         <li>Hold steady and fill the frame with the QR; make sure it's sharp and well lit.</li>
         <li><b>Compressed</b> codes are denser &mdash; get closer or use the encoder's lower "Bytes / QR" for easier scans.</li>
         <li>For a multi-code message, capture <b>all</b> codes; the decoder waits until every part is collected.</li>
-        <li><b>Fast multi-scan:</b> with the live camera on, just sweep across the codes — each new
+        <li><b>Multiple files</b> (from the encoder's "Multiple files" source): scan all codes; each file appears
+          in the list with its original name once its own codes are complete, and can be saved on its own or all at once.</li>
+        <li><b>Fast multi-scan:</b> with the live camera on, just sweep across the codes  each new
           one is grabbed once (green flash) and progress updates; a compressed set auto-finishes
           when the last code is read.</li>
         <li>Live camera needs camera permission and may be blocked when opened from a file on some phones &mdash; the photo option always works.</li>
@@ -121,6 +139,7 @@
   "use strict";
   var PREFIX = "QRT1";        // compressed
   var PLAIN_PREFIX = "QRTP1"; // plain multi-part
+  var FILE2_PREFIX = "QRTF2"; // per-file: QRTF2:<fileIdx>:<fileCount>:<chunkIdx>:<chunkTotal>:<metaB64>:<dataB64>
 
   function base64ToBytes(b64) {
     var bin = atob(b64);
@@ -149,6 +168,9 @@
   var video = document.getElementById("video");
   var fileName = document.getElementById("fileName");
   var saveBtn = document.getElementById("saveBtn");
+  var filesBox = document.getElementById("filesBox");
+  var fileResults = document.getElementById("fileResults");
+  var saveAllBtn = document.getElementById("saveAllBtn");
 
   // State: for compressed messages we collect chunks; for plain we append scans in order.
   var mode = null;              // 'compressed' | 'plainf' | 'plain'
@@ -159,6 +181,20 @@
   var plainParts = [];          // raw plain scans (dedup by content)
   var plainSeen = new Set();
   var seenPayloads = new Set(); // every distinct QR already ingested (fast multi-scan)
+  var fileState = { count: null, files: new Map() }; // multi-file (QRTF2): fileIdx -> {total, metaB64, meta, chunks, result}
+
+  function safeFileName(n) {
+    var s = String(n || "").replace(/[\\\/:*?"<>|\u0000-\u001f]/g, "_").replace(/^\.+/, "").trim();
+    return s || "file";
+  }
+  function parseMeta(metaB64) {
+    try {
+      var m = JSON.parse(new TextDecoder().decode(base64ToBytes(metaB64)));
+      return { name: safeFileName(m.n), type: typeof m.t === "string" ? m.t : "" };
+    } catch (e) {
+      return { name: "file", type: "" };
+    }
+  }
 
   function decodeCanvas(canvas) {
     var ctx = canvas.getContext("2d");
@@ -203,6 +239,29 @@
       if (plainTotal === null) plainTotal = ptot;
       else if (plainTotal !== ptot) throw new Error("Codes are from different messages.");
       plainFramed.set(pidx, ptext);
+    } else if (data.indexOf(FILE2_PREFIX + ":") === 0) {
+      if (mode && mode !== "files") throw new Error("Mixed code types in one message.");
+      mode = "files";
+      var q = data.split(":");
+      if (q.length < 7) throw new Error("Malformed file code.");
+      var fIdx = parseInt(q[1], 10), fCnt = parseInt(q[2], 10);
+      var cIdx = parseInt(q[3], 10), cTot = parseInt(q[4], 10);
+      var metaB64 = q[5];
+      var cData = q.slice(6).join(":");
+      if (!(fCnt >= 1) || !(fIdx >= 0 && fIdx < fCnt) || !(cTot >= 1) || !(cIdx >= 0 && cIdx < cTot)) {
+        throw new Error("Malformed file code (bad index/total).");
+      }
+      if (fileState.count === null) fileState.count = fCnt;
+      else if (fileState.count !== fCnt) throw new Error("Codes are from different messages.");
+      var f = fileState.files.get(fIdx);
+      if (!f) {
+        f = { total: cTot, metaB64: metaB64, meta: parseMeta(metaB64), chunks: new Map(), result: null };
+        fileState.files.set(fIdx, f);
+      } else if (f.total !== cTot || f.metaB64 !== metaB64) {
+        throw new Error("Codes are from different messages.");
+      }
+      f.chunks.set(cIdx, cData);
+      f.result = null;
     } else {
       if (mode && mode !== "plain") throw new Error("Mixed code types in one message.");
       mode = "plain";
@@ -210,8 +269,82 @@
     }
   }
 
+  function fileIsComplete(f) { return allPresent(f.chunks, f.total); }
+  function filesAllComplete() {
+    if (fileState.count === null) return false;
+    for (var i = 0; i < fileState.count; i++) {
+      var f = fileState.files.get(i);
+      if (!f || !fileIsComplete(f)) return false;
+    }
+    return true;
+  }
+  // gunzip a completed file (cached until a new chunk arrives); CRC-32 is verified by pako.
+  function recoverFile(f) {
+    if (f.result) return f.result;
+    try {
+      var b64 = "";
+      for (var j = 0; j < f.total; j++) b64 += f.chunks.get(j);
+      f.result = { bytes: pako.ungzip(base64ToBytes(b64)) };
+    } catch (e) {
+      f.result = { error: e.message };
+    }
+    return f.result;
+  }
+  function formatSize(n) {
+    if (n < 1024) return n + " B";
+    if (n < 1048576) return (n / 1024).toFixed(1) + " KB";
+    return (n / 1048576).toFixed(1) + " MB";
+  }
+
+  function renderFiles() {
+    filesBox.style.display = "block";
+    fileResults.textContent = "";
+    var ready = 0, started = 0;
+    for (var i = 0; i < fileState.count; i++) {
+      var f = fileState.files.get(i);
+      var row = document.createElement("div");
+      row.className = "frow";
+      var label = document.createElement("span");
+      label.className = "fname";
+      row.appendChild(label);
+      if (!f) {
+        row.className += " pending";
+        label.textContent = "File " + (i + 1) + " of " + fileState.count + " \u2014 not scanned yet";
+      } else {
+        started++;
+        if (!fileIsComplete(f)) {
+          row.className += " pending";
+          label.textContent = f.meta.name + " \u2014 " + f.chunks.size + " / " + f.total + " codes";
+        } else {
+          var r = recoverFile(f);
+          if (r.error) {
+            row.className += " bad";
+            label.textContent = f.meta.name + " \u2014 corrupt (" + r.error + "). Rescan its codes.";
+          } else {
+            ready++;
+            label.textContent = f.meta.name + " (" + formatSize(r.bytes.length) + ")";
+            var b = document.createElement("button");
+            b.className = "secondary";
+            b.textContent = "Save";
+            b.setAttribute("data-idx", String(i));
+            row.appendChild(b);
+          }
+        }
+      }
+      fileResults.appendChild(row);
+    }
+    saveAllBtn.disabled = ready === 0;
+    var kind = ready === fileState.count ? "ok" : "info";
+    setStatus("Files recovered: " + ready + " / " + fileState.count +
+      (ready === fileState.count ? " \u2705" : ". Keep scanning the remaining codes."), kind);
+  }
+
   function assemble() {
-    if (mode === "compressed") {
+    if (mode === "files") {
+      copyBtn.disabled = true;
+      saveBtn.disabled = true;
+      renderFiles();
+    } else if (mode === "compressed") {
       var have = collected.size;
       if (expectedTotal === null) return;
       if (!allPresent(collected, expectedTotal)) {
@@ -321,7 +454,8 @@
                 assemble();
                 // auto-stop only once EVERY part of a multi-part message is present
                 if ((mode === "compressed" && allPresent(collected, expectedTotal)) ||
-                    (mode === "plainf" && allPresent(plainFramed, plainTotal))) {
+                    (mode === "plainf" && allPresent(plainFramed, plainTotal)) ||
+                    (mode === "files" && filesAllComplete())) {
                   stopCamera();
                 }
               } catch (e) { setStatus(e.message, "err"); }
@@ -337,6 +471,8 @@
     mode = null; collected.clear(); expectedTotal = null;
     plainFramed.clear(); plainTotal = null;
     plainParts = []; plainSeen.clear(); seenPayloads.clear();
+    fileState = { count: null, files: new Map() };
+    fileResults.textContent = ""; filesBox.style.display = "none"; saveAllBtn.disabled = true;
     output.value = ""; copyBtn.disabled = true; saveBtn.disabled = true;
     stopCamera();
     setStatus("Waiting for QR image(s)\u2026", "info");
@@ -368,8 +504,7 @@
   }
   function markNameUsed(name) { usedNames[name] = true; }
 
-  function downloadFallback(text, name) {
-    var blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+  function downloadBlob(blob, name) {
     var url = URL.createObjectURL(blob);
     var a = document.createElement("a");
     a.href = url;
@@ -377,10 +512,102 @@
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
     markNameUsed(name);
+  }
+
+  function downloadFallback(text, name) {
+    downloadBlob(new Blob([text], { type: "text/plain;charset=utf-8" }), name);
     setStatus("Saved as " + name + " (check your Downloads).", "ok");
   }
+
+  function recoveredBlob(f) {
+    return new Blob([recoverFile(f).bytes], { type: f.meta.type || "application/octet-stream" });
+  }
+
+  function saveRecoveredFile(idx) {
+    var f = fileState.files.get(idx);
+    if (!f || !fileIsComplete(f) || recoverFile(f).error) return;
+    var name = peekUniqueName(f.meta.name);
+    var blob = recoveredBlob(f);
+    if (!window.showSaveFilePicker) {
+      downloadBlob(blob, name);
+      setStatus("Saved as " + name + " (check your Downloads).", "ok");
+      return;
+    }
+    window.showSaveFilePicker({ suggestedName: name }).then(function (handle) {
+      return handle.createWritable().then(function (w) {
+        return w.write(blob).then(function () { return w.close(); });
+      }).then(function () {
+        markNameUsed(handle.name);
+        setStatus("Saved to " + handle.name + ".", "ok");
+      });
+    }).catch(function (e) {
+      if (e && e.name === "AbortError") return;
+      downloadBlob(blob, name);
+      setStatus("Saved as " + name + " (check your Downloads).", "ok");
+    });
+  }
+
+  // First free "name", "name(1)", ... inside a picked folder (never overwrite existing files).
+  function uniqueInDir(dir, name) {
+    var dot = name.lastIndexOf(".");
+    var base = dot > 0 ? name.slice(0, dot) : name;
+    var ext = dot > 0 ? name.slice(dot) : "";
+    function next(n) {
+      var cand = n ? base + "(" + n + ")" + ext : name;
+      return dir.getFileHandle(cand).then(function () { return next(n + 1); }, function () { return cand; });
+    }
+    return next(0);
+  }
+
+  function readyFileIndexes() {
+    var out = [];
+    fileState.files.forEach(function (f, i) {
+      if (fileIsComplete(f) && !recoverFile(f).error) out.push(i);
+    });
+    return out.sort(function (a, b) { return a - b; });
+  }
+
+  function saveAllFiles() {
+    var idxs = readyFileIndexes();
+    if (!idxs.length) return;
+    function viaDownloads() {
+      idxs.forEach(function (i) {
+        var f = fileState.files.get(i);
+        downloadBlob(recoveredBlob(f), peekUniqueName(f.meta.name));
+      });
+      setStatus("Saved " + idxs.length + " file(s) (check your Downloads).", "ok");
+    }
+    if (!window.showDirectoryPicker) { viaDownloads(); return; }
+    window.showDirectoryPicker({ mode: "readwrite" }).then(function (dir) {
+      var chain = Promise.resolve();
+      idxs.forEach(function (i) {
+        chain = chain.then(function () {
+          var f = fileState.files.get(i);
+          return uniqueInDir(dir, f.meta.name).then(function (name) {
+            return dir.getFileHandle(name, { create: true }).then(function (h) {
+              return h.createWritable();
+            }).then(function (w) {
+              return w.write(recoveredBlob(f)).then(function () { return w.close(); });
+            });
+          });
+        });
+      });
+      return chain.then(function () {
+        setStatus("Saved " + idxs.length + " file(s) to the chosen folder.", "ok");
+      });
+    }).catch(function (e) {
+      if (e && e.name === "AbortError") return;
+      viaDownloads();
+    });
+  }
+
+  fileResults.addEventListener("click", function (e) {
+    var b = e.target.closest ? e.target.closest("button[data-idx]") : null;
+    if (b) saveRecoveredFile(parseInt(b.getAttribute("data-idx"), 10));
+  });
+  saveAllBtn.addEventListener("click", saveAllFiles);
 
   saveBtn.addEventListener("click", function () {
     var text = output.value;
