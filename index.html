@@ -32,6 +32,8 @@
   }
   header h1 { margin: 0 0 4px; font-size: 20px; }
   header p { margin: 0; color: var(--muted); font-size: 13px; }
+  header .nav-link { display: inline-block; margin-top: 10px; color: var(--accent); font-size: 13px; font-weight: 600; text-decoration: none; }
+  header .nav-link:hover { text-decoration: underline; }
   main {
     padding: 24px;
     max-width: 640px;
@@ -102,6 +104,7 @@
 <header>
   <h1>Offline QR Text Encoder</h1>
   <p>Fully offline &middot; no server &middot; no internet. Compresses any text and encodes it into QR code(s).</p>
+    <a class="nav-link" href="decoder.html">Open Decoder &rarr;</a>
 </header>
 
 <main>
