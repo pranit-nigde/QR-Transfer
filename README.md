@@ -1,35 +1,36 @@
-# Offline QR Decoder — GitHub Pages deploy
+# Offline QR Text Transfer
 
-## Deploy steps
-1. Create a new GitHub repo (public, or private with GitHub Pro/Team/Enterprise —
-   Pages on free private repos isn't supported).
-2. Push these files to the root of the `main` branch (or a `docs/` folder — your choice):
-   - `index.html`
-   - `manifest.json`
-   - `service-worker.js`
-   - `icons/` (all 5 PNGs)
-   - `.nojekyll` (keep this — stops GitHub from running Jekyll over the files)
-3. In the repo: **Settings → Pages → Source** → select the branch/folder you pushed to → Save.
-4. GitHub gives you a URL like:
-   `https://<your-username>.github.io/<repo-name>/`
-   (takes ~1–2 minutes to go live after the first push)
+Two fully **offline** web pages — no server, no hosting, no internet:
+- `index.html` — **encoder**: compresses arbitrary text and turns it into QR code(s).
+- `decoder.html` — **decoder** (works on a phone): reads the code(s) from a photo or
+  live camera and shows the original text, including **Compressed** codes that a
+  normal phone scanner cannot read.
 
-## On your phone
-1. Open that URL in Chrome (Android) or Safari (iOS).
-2. **Android/Chrome**: tap the install icon in the address bar, or Menu → "Install app."
-   **iOS/Safari**: Share button → "Add to Home Screen."
-3. Launch it from the home screen icon — it opens standalone (no browser bar).
-4. Tap "Use live camera" — since the site is served over HTTPS, the browser
-   will prompt for camera permission and it'll work normally.
+## What it does
+- **Encode**: text → gzip (pako) → base64 → split into chunks → QR code(s).
+- Each chunk is tagged `QRT1:<index>:<total>:<base64>` so `decoder.html` can
+  reassemble and gunzip it losslessly (gzip's CRC-32 guarantees an exact result).
+- **Plain mode** (encoder): skips compression so any normal phone scanner reads the
+  text directly (more QR codes, no custom decoder needed).
+- **Private & offline**: all libraries are vendored in `lib/`. Works with Wi‑Fi off.
+
+## Usage
+### Encode (`index.html`)
+1. Open `index.html` (double-click — runs from `file://`).
+2. Pick a **Mode**: *Plain text* (any scanner) or *Compressed* (fewer codes).
+3. Paste text → *Generate QR* → optionally *Download PNG(s)*.
+
+### Decode on a phone (`decoder.html`)
+1. Copy this whole folder (with `lib/`) to the phone, or just `decoder.html` + `lib/`.
+2. Open `decoder.html` in the phone browser.
+3. Tap **Take / choose photo(s)** and capture every QR code → the original text appears.
+   (Or **Use live camera** where permitted.)
+
+Everything runs locally on each device — no install, no network.
 
 ## Notes
-- All paths in `manifest.json` and `service-worker.js` are relative, so this
-  works whether GitHub serves it at the root of `username.github.io` or under
-  a `/repo-name/` subpath — no path edits needed either way.
-- The service worker caches everything on first visit, so after that the app
-  keeps working even with the phone offline (airplane mode) — except the
-  camera itself, which always works regardless of network since it's just
-  reading from the device hardware.
-- If you update the code later, bump `CACHE_NAME` in `service-worker.js`
-  (e.g. `qr-decoder-v3`) so returning visitors actually get the new version
-  instead of a stale cached copy.
+- ~5–10 KB of link-like text typically compresses to **1–2 QR codes**.
+- Error-correction level: **M** for screens, **Q/H** for print.
+- Vendored libraries: [pako](https://github.com/nodeca/pako),
+  [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator),
+  [jsQR](https://github.com/cozmo/jsQR).

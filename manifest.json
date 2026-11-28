@@ -1,17 +1,12 @@
 {
-  "name": "Offline QR Decoder",
-  "short_name": "QR Decoder",
-  "description": "Fully offline, client-side QR code decoder — scans single and multi-part codes with no network access required.",
+  "name": "Offline QR Transfer",
+  "short_name": "QR Transfer",
+  "description": "Encode text to QR code(s) and decode them back losslessly, fully offline.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait-primary",
+  "orientation": "portrait",
   "background_color": "#0f172a",
   "theme_color": "#0f172a",
-  "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-192-maskable.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
-    { "src": "icons/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
-  ]
+  "icons": []
 }

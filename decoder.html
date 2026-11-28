@@ -37,21 +37,6 @@
     border-radius: 8px; padding: 9px 12px; font-size: 13px; flex: 1; min-width: 160px;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   }
-  select {
-    background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
-    border-radius: 8px; padding: 9px 12px; font-size: 13px;
-  }
-  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
-  .seg-btn { background: var(--panel-2); color: var(--text); border: none; border-radius: 0; padding: 9px 16px; font-weight: 600; font-size: 14px; cursor: pointer; display: inline-block; }
-  .seg-btn + .seg-btn { border-left: 1px solid var(--border); }
-  .seg-btn.active { background: var(--accent); color: #082f49; }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-  .chip { min-width: 26px; text-align: center; padding: 3px 7px; border-radius: 6px;
-    font-size: 12px; font-weight: 600; border: 1px solid var(--border);
-    background: var(--panel-2); color: var(--muted); }
-  .chip.got { background: var(--accent-2); color: #052e16; border-color: var(--accent-2); }
-  .filerow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
-  .fname { font-size: 12px; color: var(--text); font-weight: 600; word-break: break-all; }
   .status { margin-top: 12px; font-size: 13px; }
   .status.ok { color: var(--accent-2); }
   .status.err { color: var(--danger); }
@@ -90,18 +75,8 @@
 
 <main>
   <section class="panel">
-    <h2>Scan QR &rarr; Text / Files</h2>
+    <h2>Scan QR &rarr; Text</h2>
     <p class="lbl">Take a photo of the QR code(s), or pick saved image(s). For multi-code messages, add every code.</p>
-
-    <div class="row" style="margin:0 0 12px">
-      <fieldset style="border:none; margin:0; padding:0; min-width:0">
-        <legend style="font-size:13px; color:var(--muted); padding:0; margin-bottom:6px">Output</legend>
-        <div class="seg" id="srcSeg">
-          <button type="button" class="seg-btn active" data-src="text">Single text</button>
-          <button type="button" class="seg-btn" data-src="files">Multiple files</button>
-        </div>
-      </fieldset>
-    </div>
 
     <div class="btnrow">
       <label class="filebtn" for="photoInput">Take / choose photo(s)</label>
@@ -114,52 +89,19 @@
     <video id="video" playsinline></video>
 
     <div id="status" class="status info">Waiting for QR image(s)&hellip;</div>
+    <p class="lbl" style="margin-top:12px">Recovered text (editable)</p>
+    <textarea id="output" class="out" spellcheck="false" aria-label="Recovered text"></textarea>
 
-    <div id="textOut">
-      <p class="lbl" style="margin-top:12px">Recovered text (editable)</p>
-      <textarea id="output" class="out" spellcheck="false" aria-label="Recovered text"></textarea>
-
-      <p class="lbl" style="margin-top:12px">Save to file (choose folder on Chrome/Edge; downloads elsewhere)</p>
-      <div class="row">
-        <input id="fileName" type="text" value="decoded.txt" spellcheck="false"
-               aria-label="Output file name" />
-        <button id="saveBtn" class="secondary" disabled>Save to file</button>
-      </div>
-    </div>
-
-    <div id="fileOut" style="display:none">
-      <p class="lbl" style="margin-top:12px">Destination (required)</p>
-      <div class="row">
-        <input id="folderName" type="text" placeholder="folder name, e.g. my-docs" spellcheck="false"
-               aria-label="Destination folder name" />
-        <button id="pickBtn" class="secondary" style="display:none">Choose folder&hellip;</button>
-      </div>
-      <p class="lbl" id="destHint" style="margin-top:6px; font-size:12px"></p>
-
-      <p class="lbl" style="margin-top:12px">Scan progress (green = captured; re-scan only the missing numbers)</p>
-      <div id="fileProgress" class="chips"></div>
-
-      <p class="lbl" style="margin-top:12px">Recovered files</p>
-      <div id="fileListOut" class="out" style="min-height:auto; white-space:pre-wrap;">No files yet.</div>
-
-      <div class="btnrow" style="margin-top:12px">
-        <button id="shareBtn" disabled>Save files</button>
-        <button id="zipBtn" class="secondary" disabled>Download .zip</button>
-      </div>
+    <p class="lbl" style="margin-top:12px">Save to file (choose folder on Chrome/Edge; downloads elsewhere)</p>
+    <div class="row">
+      <input id="fileName" type="text" value="decoded.txt" spellcheck="false"
+             aria-label="Output file name" />
+      <button id="saveBtn" class="secondary" disabled>Save to file</button>
     </div>
 
     <details class="help">
       <summary>Tips for a clean scan</summary>
       <ul>
-        <li><b>Output: Multiple files</b> &mdash; when the codes were made with the encoder's
-          <b>Multiple files</b> source, switch Output to <b>Multiple files</b> (it also switches
-          automatically once a file code is read). Set a <b>destination</b>, scan every code, then
-          <b>Save files</b>. On <b>desktop Chrome/Edge</b> tap <b>Choose folder&hellip;</b> to write the
-          files straight into a folder you pick. On phones (no folder picker), enter a folder name
-          and <b>Save files</b> opens the share sheet (e.g. save to Files); or use
-          <b>Download .zip</b> to get them all as <b>&lt;folder&gt;.zip</b>. Each file shows its own
-          <b>scan progress</b>; files are independent, so you can save the ones you have and re-scan
-          only a missing file's codes.</li>
         <li>Hold steady and fill the frame with the QR; make sure it's sharp and well lit.</li>
         <li><b>Compressed</b> codes are denser &mdash; get closer or use the encoder's lower "Bytes / QR" for easier scans.</li>
         <li>For a multi-code message, capture <b>all</b> codes; the decoder waits until every part is collected.</li>
@@ -174,14 +116,11 @@
 
 <script src="lib/pako.min.js"></script>
 <script src="lib/jsQR.js"></script>
-<script src="lib/fflate.min.js"></script>
 <script>
 (function () {
   "use strict";
   var PREFIX = "QRT1";        // compressed
   var PLAIN_PREFIX = "QRTP1"; // plain multi-part
-  var FILE_PREFIX = "QRTF1";  // multi-file archive: gzip(JSON manifest of all files)
-  var FILE2_PREFIX = "QRTF2"; // per-file: QRTF2:<fileIdx>:<fileCount>:<chunkIdx>:<chunkTotal>:<metaB64>:<dataB64>
 
   function base64ToBytes(b64) {
     var bin = atob(b64);
@@ -210,98 +149,16 @@
   var video = document.getElementById("video");
   var fileName = document.getElementById("fileName");
   var saveBtn = document.getElementById("saveBtn");
-  var srcSeg = document.getElementById("srcSeg");
-  var textOut = document.getElementById("textOut");
-  var fileOut = document.getElementById("fileOut");
-  var folderName = document.getElementById("folderName");
-  var fileListOut = document.getElementById("fileListOut");
-  var fileProgress = document.getElementById("fileProgress");
-  var pickBtn = document.getElementById("pickBtn");
-  var destHint = document.getElementById("destHint");
-  var shareBtn = document.getElementById("shareBtn");
-  var zipBtn = document.getElementById("zipBtn");
 
   // State: for compressed messages we collect chunks; for plain we append scans in order.
-  var mode = null;              // 'compressed' | 'plainf' | 'plain' | 'filearc' | 'filearc2'
+  var mode = null;              // 'compressed' | 'plainf' | 'plain'
   var collected = new Map();    // index -> base64 chunk (compressed)
   var expectedTotal = null;     // compressed
   var plainFramed = new Map();  // index -> text chunk (plain multi-part QRTP1)
   var plainTotal = null;        // plain multi-part total
   var plainParts = [];          // raw plain scans (dedup by content)
   var plainSeen = new Set();
-  var fileCollected = new Map(); // index -> base64 chunk (single-archive QRTF1)
-  var fileTotal = null;          // single-archive total
-  var perFile = new Map();       // fileIdx -> { name, type, chunkTotal, chunks: Map } (per-file QRTF2)
-  var fileCount2 = null;         // per-file: number of files in the message
-  var recoveredFiles = [];       // [{ name, type, bytes }]
-  var dirHandle = null;          // picked output folder (desktop Chrome/Edge)
   var seenPayloads = new Set(); // every distinct QR already ingested (fast multi-scan)
-
-  function setOutputUI(files) {
-    fileOut.style.display = files ? "block" : "none";
-    textOut.style.display = files ? "none" : "block";
-    copyBtn.style.display = files ? "none" : "inline-block";
-    Array.prototype.forEach.call(srcSeg.querySelectorAll(".seg-btn"), function (b) {
-      b.classList.toggle("active", b.getAttribute("data-src") === (files ? "files" : "text"));
-    });
-  }
-  function renderFileList() {
-    if (!recoveredFiles.length) { fileListOut.textContent = "No files yet."; return; }
-    fileListOut.textContent = recoveredFiles.map(function (f) {
-      return f.name + "  (" + (f.type || "unknown") + ", " + f.bytes.length + " B)";
-    }).join("\n");
-  }
-  function renderProgress() {
-    if (mode === "filearc" && fileTotal !== null) {
-      var html = "";
-      for (var i = 0; i < fileTotal; i++)
-        html += '<span class="chip' + (fileCollected.has(i) ? ' got' : '') + '">' + (i + 1) + '</span>';
-      fileProgress.innerHTML = html;
-      return;
-    }
-    if (mode === "filearc2" && fileCount2 !== null) {
-      var out = "";
-      for (var fi = 0; fi < fileCount2; fi++) {
-        var ent = perFile.get(fi);
-        var label = ent ? ent.name : ("File #" + (fi + 1) + " \u2014 not scanned yet");
-        out += '<div class="filerow"><span class="fname">' + escapeHtml(label) +
-          '</span><span class="chips" style="margin-top:0">';
-        if (ent) {
-          for (var c = 0; c < ent.chunkTotal; c++)
-            out += '<span class="chip' + (ent.chunks.has(c) ? ' got' : '') + '">' + (c + 1) + '</span>';
-        } else {
-          out += '<span class="chip">?</span>';
-        }
-        out += '</span></div>';
-      }
-      fileProgress.innerHTML = out;
-      return;
-    }
-    fileProgress.innerHTML = "";
-  }
-  function escapeHtml(s) {
-    return String(s).replace(/[&<>"']/g, function (c) {
-      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
-    });
-  }
-  function safeName(name) {
-    var base = String(name).split(/[\\/]/).pop() || "file";
-    return base.replace(/^\.+/, "") || "file";
-  }
-  function filearc2Complete() {
-    if (fileCount2 === null) return false;
-    for (var i = 0; i < fileCount2; i++) {
-      var e = perFile.get(i);
-      if (!e || !allPresent(e.chunks, e.chunkTotal)) return false;
-    }
-    return true;
-  }
-  function updateFileButtons() {
-    var haveDest = !!dirHandle || folderName.value.trim().length > 0;
-    var ok = recoveredFiles.length > 0 && haveDest;
-    shareBtn.disabled = !ok;
-    zipBtn.disabled = !ok;
-  }
 
   function decodeCanvas(canvas) {
     var ctx = canvas.getContext("2d");
@@ -346,45 +203,6 @@
       if (plainTotal === null) plainTotal = ptot;
       else if (plainTotal !== ptot) throw new Error("Codes are from different messages.");
       plainFramed.set(pidx, ptext);
-    } else if (data.indexOf(FILE_PREFIX + ":") === 0) {
-      if (mode && mode !== "filearc") throw new Error("Mixed code types in one message.");
-      mode = "filearc";
-      var fp = data.split(":");
-      if (fp.length < 4) throw new Error("Malformed file-archive code.");
-      var fidx = parseInt(fp[1], 10);
-      var ftot = parseInt(fp[2], 10);
-      var fchunk = fp.slice(3).join(":");
-      if (!(ftot >= 1) || !(fidx >= 0 && fidx < ftot)) throw new Error("Malformed file-archive code (bad index/total).");
-      if (fileTotal === null) fileTotal = ftot;
-      else if (fileTotal !== ftot) throw new Error("Codes are from different messages.");
-      fileCollected.set(fidx, fchunk);
-    } else if (data.indexOf(FILE2_PREFIX + ":") === 0) {
-      if (mode && mode !== "filearc2") throw new Error("Mixed code types in one message.");
-      mode = "filearc2";
-      var q = data.split(":");
-      if (q.length < 7) throw new Error("Malformed per-file code.");
-      var qFileIdx = parseInt(q[1], 10);
-      var qFileCount = parseInt(q[2], 10);
-      var qChunkIdx = parseInt(q[3], 10);
-      var qChunkTotal = parseInt(q[4], 10);
-      var qMeta = q[5];
-      var qData = q.slice(6).join(":");
-      if (!(qFileCount >= 1) || !(qFileIdx >= 0 && qFileIdx < qFileCount)) throw new Error("Malformed per-file code (bad file index).");
-      if (!(qChunkTotal >= 1) || !(qChunkIdx >= 0 && qChunkIdx < qChunkTotal)) throw new Error("Malformed per-file code (bad chunk index).");
-      if (fileCount2 === null) fileCount2 = qFileCount;
-      else if (fileCount2 !== qFileCount) throw new Error("Codes are from different messages.");
-      var meta = {};
-      try { meta = JSON.parse(new TextDecoder().decode(base64ToBytes(qMeta))); } catch (em) {}
-      var entry = perFile.get(qFileIdx);
-      if (!entry) {
-        entry = { name: meta.n || ("file" + (qFileIdx + 1)), type: meta.t || "", chunkTotal: qChunkTotal, chunks: new Map() };
-        perFile.set(qFileIdx, entry);
-      } else {
-        entry.chunkTotal = qChunkTotal;
-        if (meta.n) entry.name = meta.n;
-        if (meta.t) entry.type = meta.t;
-      }
-      entry.chunks.set(qChunkIdx, qData);
     } else {
       if (mode && mode !== "plain") throw new Error("Mixed code types in one message.");
       mode = "plain";
@@ -393,8 +211,6 @@
   }
 
   function assemble() {
-    if (mode === "filearc" || mode === "filearc2") setOutputUI(true);
-    else if (mode) setOutputUI(false);
     if (mode === "compressed") {
       var have = collected.size;
       if (expectedTotal === null) return;
@@ -435,55 +251,6 @@
       copyBtn.disabled = plainParts.length === 0;
       saveBtn.disabled = plainParts.length === 0;
       setStatus("Read " + plainParts.length + " plain code(s).", "ok");
-    } else if (mode === "filearc") {
-      renderProgress();
-      var haveF = fileCollected.size;
-      if (fileTotal === null) return;
-      if (!allPresent(fileCollected, fileTotal)) {
-        var missF = [];
-        for (var q = 0; q < fileTotal; q++) if (!fileCollected.has(q)) missF.push(q + 1);
-        setStatus("Collected " + haveF + " / " + fileTotal + ". Still need #" + missF.join(", #"), "info");
-        return;
-      }
-      try {
-        var fb64 = "";
-        for (var r = 0; r < fileTotal; r++) fb64 += fileCollected.get(r);
-        var json = pako.ungzip(base64ToBytes(fb64), { to: "string" });
-        var manifest = JSON.parse(json);
-        recoveredFiles = (manifest.files || []).map(function (f) {
-          return { name: f.name || "file", type: f.type || "", bytes: base64ToBytes(f.b64 || "") };
-        });
-        renderFileList();
-        updateFileButtons();
-        setStatus("Recovered " + recoveredFiles.length + " file(s) from " + fileTotal +
-          " code(s) \u2705 \u2014 enter a folder name, then Save / Share.", "ok");
-      } catch (e) {
-        setStatus("Reassembly failed (incomplete/corrupt): " + e.message, "err");
-      }
-    } else if (mode === "filearc2") {
-      renderProgress();
-      if (fileCount2 === null) return;
-      recoveredFiles = [];
-      var incompleteF = [], corruptF = [];
-      for (var fi = 0; fi < fileCount2; fi++) {
-        var ent = perFile.get(fi);
-        if (!ent || !allPresent(ent.chunks, ent.chunkTotal)) { incompleteF.push(fi + 1); continue; }
-        try {
-          var jb = "";
-          for (var ci = 0; ci < ent.chunkTotal; ci++) jb += ent.chunks.get(ci);
-          recoveredFiles.push({ name: ent.name, type: ent.type, bytes: pako.ungzip(base64ToBytes(jb)) });
-        } catch (e2) { corruptF.push(fi + 1); }
-      }
-      renderFileList();
-      updateFileButtons();
-      if (recoveredFiles.length === fileCount2 && !corruptF.length) {
-        setStatus("Recovered all " + fileCount2 + " file(s) \u2705 \u2014 set a destination, then Save.", "ok");
-      } else {
-        var m2 = "Recovered " + recoveredFiles.length + " / " + fileCount2 + " file(s).";
-        if (incompleteF.length) m2 += " Still need file #" + incompleteF.join(", #") + ".";
-        if (corruptF.length) m2 += " Corrupt file #" + corruptF.join(", #") + " \u2014 re-scan its codes.";
-        setStatus(m2, "info");
-      }
     }
   }
 
@@ -554,9 +321,7 @@
                 assemble();
                 // auto-stop only once EVERY part of a multi-part message is present
                 if ((mode === "compressed" && allPresent(collected, expectedTotal)) ||
-                    (mode === "plainf" && allPresent(plainFramed, plainTotal)) ||
-                    (mode === "filearc" && allPresent(fileCollected, fileTotal)) ||
-                    (mode === "filearc2" && filearc2Complete())) {
+                    (mode === "plainf" && allPresent(plainFramed, plainTotal))) {
                   stopCamera();
                 }
               } catch (e) { setStatus(e.message, "err"); }
@@ -572,95 +337,10 @@
     mode = null; collected.clear(); expectedTotal = null;
     plainFramed.clear(); plainTotal = null;
     plainParts = []; plainSeen.clear(); seenPayloads.clear();
-    fileCollected.clear(); fileTotal = null; perFile.clear(); fileCount2 = null; recoveredFiles = []; dirHandle = null;
     output.value = ""; copyBtn.disabled = true; saveBtn.disabled = true;
-    renderFileList(); updateFileButtons(); fileProgress.innerHTML = "";
     stopCamera();
     setStatus("Waiting for QR image(s)\u2026", "info");
   });
-
-  srcSeg.addEventListener("click", function (e) {
-    var btn = e.target.closest ? e.target.closest(".seg-btn") : null;
-    if (btn) setOutputUI(btn.getAttribute("data-src") === "files");
-  });
-  folderName.addEventListener("input", function () { dirHandle = null; updateFileButtons(); });
-
-  function safeFolder() {
-    return ((folderName.value || "").trim().replace(/[\\/:*?\"<>|]+/g, "_")) || "files";
-  }
-  function buildFileObjects() {
-    return recoveredFiles.map(function (f) {
-      return new File([f.bytes], safeName(f.name), { type: f.type || "application/octet-stream" });
-    });
-  }
-  function zipDownload() {
-    var folder = safeFolder();
-    var entries = {};
-    recoveredFiles.forEach(function (f) { entries[folder + "/" + safeName(f.name)] = f.bytes; });
-    var zipped = fflate.zipSync(entries, { level: 6 });
-    var blob = new Blob([zipped], { type: "application/zip" });
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement("a");
-    a.href = url; a.download = folder + ".zip";
-    document.body.appendChild(a); a.click(); document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    setStatus("Saved " + recoveredFiles.length + " file(s) as " + folder + ".zip (check Downloads).", "ok");
-  }
-  shareBtn.addEventListener("click", function () {
-    if (!recoveredFiles.length) return;
-    if (dirHandle) { saveToFolder(); return; }          // desktop: write straight into the chosen folder
-    if (!folderName.value.trim()) { setStatus("Choose a folder or enter a folder name first.", "err"); return; }
-    var files = buildFileObjects();
-    if (navigator.canShare && navigator.canShare({ files: files })) {
-      navigator.share({ files: files, title: folderName.value.trim() })
-        .then(function () { setStatus("Shared " + files.length + " file(s).", "ok"); })
-        .catch(function (e) {
-          if (e && e.name === "AbortError") return;   // user dismissed the sheet
-          zipDownload();                               // any other error -> ZIP fallback
-        });
-    } else {
-      zipDownload();                                   // no Web Share -> ZIP fallback
-    }
-  });
-  zipBtn.addEventListener("click", function () {
-    if (!recoveredFiles.length) return;
-    if (!folderName.value.trim()) { setStatus("Enter a destination folder name first.", "err"); return; }
-    zipDownload();
-  });
-
-  // Desktop Chrome/Edge: write each file straight into a user-picked folder.
-  function saveToFolder() {
-    var ok = 0;
-    var chain = Promise.resolve();
-    recoveredFiles.forEach(function (f) {
-      chain = chain.then(function () {
-        return dirHandle.getFileHandle(safeName(f.name), { create: true }).then(function (fh) {
-          return fh.createWritable().then(function (w) {
-            return w.write(f.bytes).then(function () { return w.close(); }).then(function () { ok++; });
-          });
-        });
-      });
-    });
-    return chain.then(function () {
-      setStatus("Saved " + ok + " file(s) into folder \"" + dirHandle.name + "\".", "ok");
-    }).catch(function (e) { setStatus("Save to folder failed: " + e.message, "err"); });
-  }
-
-  if (window.showDirectoryPicker) {
-    pickBtn.style.display = "inline-block";
-    destHint.textContent = "\u201cChoose folder\u2026\u201d saves files straight into a folder you pick. Or type a name to download a .zip instead.";
-    pickBtn.addEventListener("click", function () {
-      window.showDirectoryPicker({ mode: "readwrite" }).then(function (h) {
-        dirHandle = h;
-        folderName.value = h.name;
-        setStatus("Files will be saved into folder: " + h.name, "info");
-        updateFileButtons();
-      }).catch(function (e) { if (e && e.name !== "AbortError") setStatus("Folder pick failed: " + e.message, "err"); });
-    });
-  } else {
-    pickBtn.style.display = "none";
-    destHint.textContent = "This browser can't pick a folder \u2014 \u201cSave files\u201d opens the share sheet, or use \u201cDownload .zip\u201d.";
-  }
 
   copyBtn.addEventListener("click", function () {
     var text = output.value;

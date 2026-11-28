@@ -1,7 +1,7 @@
 // sw.js — offline cache for the Offline QR Transfer app (encoder + decoder).
 // Works only over HTTPS or http://localhost (secure context), e.g. GitHub Pages.
 // All paths are RELATIVE so it works under a Pages subpath (/<repo>/).
-var CACHE = "qr-offline-v2"; // bump to v2, v3... whenever ANY cached file changes
+var CACHE = "qr-offline-v1"; // bump to v2, v3... whenever ANY cached file changes
 var ASSETS = [
   "./",
   "./index.html",
@@ -9,7 +9,6 @@ var ASSETS = [
   "./lib/pako.min.js",
   "./lib/jsQR.js",
   "./lib/qrcode-generator.js",
-  "./lib/fflate.min.js",
   "./manifest.json"
 ];
 
